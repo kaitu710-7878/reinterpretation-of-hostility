@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -30,7 +31,7 @@ public final class TraitRegistry {
         if (rawId == null) {
             return "";
         }
-        String trimmed = rawId.trim();
+        String trimmed = rawId.trim().toLowerCase(Locale.ROOT);
         if (trimmed.startsWith(ReinterpretationOfHostility.MODID + ":")) {
             String stripped = trimmed.substring(ReinterpretationOfHostility.MODID.length() + 1);
             if (TraitType.byId(stripped) != null || TRAITS.containsKey(stripped)) {
@@ -61,8 +62,26 @@ public final class TraitRegistry {
         if (id.isEmpty()) {
             throw new IllegalArgumentException("Trait ID cannot be empty");
         }
-        if (TRAITS.containsKey(id)) {
-            ReinterpretationOfHostility.LOGGER.warn("Trait '{}' is already registered; overwriting definition.", id);
+        TraitDefinition existing = TRAITS.get(id);
+        if (existing != null) {
+            if (existing.getOrigin().ordinal() < definition.getOrigin().ordinal()) {
+                ReinterpretationOfHostility.LOGGER.warn(
+                        "Trait '{}' already exists in lower layer '{}'; applying '{}' definition as a layer override instead of replacing base definition.",
+                        id, existing.getOrigin(), definition.getOrigin());
+                TraitDefinition.OverrideLayer layer = existing.getOrCreateLayer(definition.getOrigin());
+                layer.cost = definition.getCost();
+                layer.weight = definition.getWeight();
+                layer.color = definition.getColor();
+                layer.enabled = definition.isEnabled();
+                layer.displayName = definition.getCustomDisplayName();
+                layer.description = definition.getCustomDescription();
+                layer.replaceBehavior = true;
+                layer.behavior = definition.getBaseBehavior();
+                layer.appliedCount = 1;
+                return;
+            }
+            ReinterpretationOfHostility.LOGGER.warn("Trait '{}' is already registered in layer '{}'; overwriting definition.", id, existing.getOrigin());
+            definition.copyHigherLayersFrom(existing, definition.getOrigin());
         }
         TRAITS.put(id, definition);
     }

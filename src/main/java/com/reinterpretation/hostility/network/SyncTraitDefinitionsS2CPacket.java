@@ -100,40 +100,44 @@ public class SyncTraitDefinitionsS2CPacket {
 
     public static void handle(SyncTraitDefinitionsS2CPacket msg, Supplier<NetworkEvent.Context> ctxSupplier) {
         NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> handleClient(msg)));
+        ctx.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHandler.handleClient(msg)));
         ctx.setPacketHandled(true);
     }
 
-    private static void handleClient(SyncTraitDefinitionsS2CPacket msg) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.isLocalServer()) {
-            // Singleplayer shares the JVM registry with the integrated server.
-            return;
-        }
-        TraitRegistry.clearLayer(TraitDefinition.LayerSource.REMOTE_SYNC);
-        for (Entry e : msg.entries) {
-            TraitDefinition existing = TraitRegistry.get(e.id());
-            if (existing == null) {
-                TraitRegistry.register(new TraitDefinition(
-                        e.id(),
-                        TraitDefinition.LayerSource.REMOTE_SYNC,
-                        null,
-                        e.cost(),
-                        e.weight(),
-                        e.color(),
-                        e.enabled(),
-                        e.displayName(),
-                        e.description(),
-                        TraitBehavior.EMPTY
-                ));
-            } else {
-                TraitDefinition.OverrideLayer layer = existing.getOrCreateLayer(TraitDefinition.LayerSource.REMOTE_SYNC);
-                layer.cost = e.cost();
-                layer.weight = e.weight();
-                layer.color = e.color();
-                layer.enabled = e.enabled();
-                layer.displayName = e.displayName();
-                layer.description = e.description();
+    private static final class ClientHandler {
+        private static void handleClient(SyncTraitDefinitionsS2CPacket msg) {
+            TraitRegistry.clearLayer(TraitDefinition.LayerSource.REMOTE_SYNC);
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.isLocalServer()) {
+                // Singleplayer shares the JVM registry with the integrated server.
+                return;
+            }
+            TraitRegistry.clearLayer(TraitDefinition.LayerSource.DATAPACK);
+            TraitRegistry.clearLayer(TraitDefinition.LayerSource.KUBEJS_SERVER);
+            for (Entry e : msg.entries) {
+                TraitDefinition existing = TraitRegistry.get(e.id());
+                if (existing == null) {
+                    TraitRegistry.register(new TraitDefinition(
+                            e.id(),
+                            TraitDefinition.LayerSource.REMOTE_SYNC,
+                            null,
+                            e.cost(),
+                            e.weight(),
+                            e.color(),
+                            e.enabled(),
+                            e.displayName(),
+                            e.description(),
+                            TraitBehavior.EMPTY
+                    ));
+                } else {
+                    TraitDefinition.OverrideLayer layer = existing.getOrCreateLayer(TraitDefinition.LayerSource.REMOTE_SYNC);
+                    layer.cost = e.cost();
+                    layer.weight = e.weight();
+                    layer.color = e.color();
+                    layer.enabled = e.enabled();
+                    layer.displayName = e.displayName();
+                    layer.description = e.description();
+                }
             }
         }
     }

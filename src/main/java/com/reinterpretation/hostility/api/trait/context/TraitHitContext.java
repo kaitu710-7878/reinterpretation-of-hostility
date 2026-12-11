@@ -1,5 +1,6 @@
 package com.reinterpretation.hostility.api.trait.context;
 
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffect;
@@ -51,6 +52,10 @@ public class TraitHitContext {
         return attackerTraits;
     }
 
+    public boolean hasAttackerTrait(String traitId) {
+        return attackerTraits.contains(TraitRegistry.normalizeId(traitId));
+    }
+
     public long getGameTime() {
         return gameTime;
     }
@@ -59,8 +64,16 @@ public class TraitHitContext {
         return attacker.getRandom();
     }
 
+    public void addTargetEffect(String effectId, int durationTicks) {
+        addTargetEffect(effectId, durationTicks, 0);
+    }
+
     public void addTargetEffect(String effectId, int durationTicks, int amplifier) {
         addEffectTo(target, effectId, durationTicks, amplifier);
+    }
+
+    public void addSelfEffect(String effectId, int durationTicks) {
+        addSelfEffect(effectId, durationTicks, 0);
     }
 
     public void addSelfEffect(String effectId, int durationTicks, int amplifier) {

@@ -28,6 +28,15 @@ public class TraitBuilder {
     public record AttributeEntry(Attribute attribute, double amount, AttributeModifier.Operation operation, UUID uuid, String name) {
     }
 
+    private record RawAttributeSpec(
+            Attribute attribute,
+            double amount,
+            AttributeModifier.Operation operation,
+            @Nullable UUID explicitUuid,
+            @Nullable String explicitName
+    ) {
+    }
+
     private final String id;
     @Nullable
     private Integer cost;
@@ -43,7 +52,7 @@ public class TraitBuilder {
     private String description;
     private boolean replaceBehavior;
 
-    private final List<AttributeEntry> attributes = new ArrayList<>();
+    private final List<RawAttributeSpec> attributes = new ArrayList<>();
     private final List<Consumer<TraitContext>> onApplyHandlers = new ArrayList<>();
     private final List<Consumer<TraitContext>> onRemoveHandlers = new ArrayList<>();
     private final List<Consumer<TraitContext>> onTickHandlers = new ArrayList<>();
@@ -117,74 +126,118 @@ public class TraitBuilder {
     }
 
     public TraitBuilder behavior(TraitBehavior behavior) {
-        this.customBehavior = behavior;
+        if (behavior != null) {
+            this.customBehavior = this.customBehavior == null
+                    ? behavior
+                    : TraitBehavior.compose(this.customBehavior, behavior);
+        }
         return this;
     }
 
+    public TraitBuilder addAttribute(Attribute attribute, double amount) {
+        return addAttribute(attribute, amount, AttributeModifier.Operation.ADDITION);
+    }
+
     public TraitBuilder addAttribute(Attribute attribute, double amount, AttributeModifier.Operation operation) {
-        if (attribute != null) {
-            int idx = attributes.size();
-            var attrKey = ForgeRegistries.ATTRIBUTES.getKey(attribute);
-            String keyStr = attrKey != null ? attrKey.toString() : attribute.getDescriptionId();
-            UUID uuid = UUID.nameUUIDFromBytes(("rohostility:trait:" + id + ":" + keyStr + ":" + idx).getBytes(StandardCharsets.UTF_8));
-            String modName = "rohostility_trait_" + id.replace(':', '_') + "_" + idx;
-            attributes.add(new AttributeEntry(attribute, amount, operation, uuid, modName));
+        if (attribute != null && operation != null) {
+            attributes.add(new RawAttributeSpec(attribute, amount, operation, null, null));
+        }
+        return this;
+    }
+
+    public TraitBuilder addAttribute(
+            Attribute attribute,
+            UUID uuid,
+            String name,
+            double amount,
+            AttributeModifier.Operation operation
+    ) {
+        if (attribute != null && uuid != null && operation != null) {
+            String modName = (name != null && !name.isBlank()) ? name : ("rohostility_trait_" + id);
+            attributes.add(new RawAttributeSpec(attribute, amount, operation, uuid, modName));
         }
         return this;
     }
 
     public TraitBuilder onApply(Consumer<TraitContext> handler) {
-        this.onApplyHandlers.add(handler);
+        if (handler != null) {
+            this.onApplyHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onRemove(Consumer<TraitContext> handler) {
-        this.onRemoveHandlers.add(handler);
+        if (handler != null) {
+            this.onRemoveHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onTick(Consumer<TraitContext> handler) {
-        this.onTickHandlers.add(handler);
+        if (handler != null) {
+            this.onTickHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onAttacked(Consumer<TraitDamageContext> handler) {
-        this.onAttackedHandlers.add(handler);
+        if (handler != null) {
+            this.onAttackedHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onIncomingHurt(Consumer<TraitDamageContext> handler) {
-        this.onIncomingHurtHandlers.add(handler);
+        if (handler != null) {
+            this.onIncomingHurtHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onOutgoingHurt(Consumer<TraitDamageContext> handler) {
-        this.onOutgoingHurtHandlers.add(handler);
+        if (handler != null) {
+            this.onOutgoingHurtHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onDealDamage(Consumer<TraitHitContext> handler) {
-        this.onDealDamageHandlers.add(handler);
+        if (handler != null) {
+            this.onDealDamageHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onDeath(Consumer<TraitDeathContext> handler) {
-        this.onDeathHandlers.add(handler);
+        if (handler != null) {
+            this.onDeathHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder onEffectApplicable(Consumer<TraitEffectContext> handler) {
-        this.onEffectApplicableHandlers.add(handler);
+        if (handler != null) {
+            this.onEffectApplicableHandlers.add(handler);
+        }
         return this;
     }
 
     public TraitBuilder canApplyTo(BiPredicate<LivingEntity, Integer> predicate) {
-        this.canApplyPredicate = predicate;
+        if (predicate != null) {
+            this.canApplyPredicate = this.canApplyPredicate == null
+                    ? predicate
+                    : this.canApplyPredicate.and(predicate);
+        }
         return this;
     }
 
     @Nullable
     public TraitBehavior buildBehaviorOrNull() {
+        return buildBehaviorOrNull(TraitDefinition.LayerSource.ADDON, 0);
+    }
+
+    @Nullable
+    public TraitBehavior buildBehaviorOrNull(TraitDefinition.LayerSource source, int sequenceIndex) {
         boolean hasHooks = customBehavior != null
                 || !attributes.isEmpty()
                 || !onApplyHandlers.isEmpty()
@@ -203,7 +256,27 @@ public class TraitBuilder {
         }
 
         final TraitBehavior base = customBehavior;
-        final List<AttributeEntry> attrs = List.copyOf(attributes);
+        final List<AttributeEntry> builtAttrs = new ArrayList<>(attributes.size());
+        String layerTag = source.name().toLowerCase(java.util.Locale.ROOT)
+                + (sequenceIndex < 0 ? "_base" : "_override_" + sequenceIndex);
+        String safeId = id.replace(':', '_').replace('/', '_');
+        for (int idx = 0; idx < attributes.size(); idx++) {
+            RawAttributeSpec spec = attributes.get(idx);
+            UUID uuid;
+            String modName;
+            if (spec.explicitUuid() != null) {
+                uuid = spec.explicitUuid();
+                modName = spec.explicitName() != null ? spec.explicitName() : ("rohostility_trait_" + safeId + "_" + idx);
+            } else {
+                var attrKey = ForgeRegistries.ATTRIBUTES.getKey(spec.attribute());
+                String keyStr = attrKey != null ? attrKey.toString() : spec.attribute().getDescriptionId();
+                uuid = UUID.nameUUIDFromBytes(
+                        ("rohostility:trait:" + id + ":" + layerTag + ":" + keyStr + ":" + idx).getBytes(StandardCharsets.UTF_8));
+                modName = "rohostility_trait_" + safeId + "_" + layerTag + "_" + idx;
+            }
+            builtAttrs.add(new AttributeEntry(spec.attribute(), spec.amount(), spec.operation(), uuid, modName));
+        }
+        final List<AttributeEntry> attrs = List.copyOf(builtAttrs);
         final List<Consumer<TraitContext>> applyList = List.copyOf(onApplyHandlers);
         final List<Consumer<TraitContext>> removeList = List.copyOf(onRemoveHandlers);
         final List<Consumer<TraitContext>> tickList = List.copyOf(onTickHandlers);
@@ -341,7 +414,7 @@ public class TraitBuilder {
                 enabled != null ? enabled : true,
                 displayName,
                 description,
-                buildBehaviorOrNull()
+                buildBehaviorOrNull(origin, -1)
         );
     }
 
@@ -367,10 +440,13 @@ public class TraitBuilder {
         }
         if (replaceBehavior) {
             layer.replaceBehavior = true;
+            layer.behavior = null;
+            layer.appliedCount = 0;
         }
-        TraitBehavior built = buildBehaviorOrNull();
+        int seq = layer.appliedCount++;
+        TraitBehavior built = buildBehaviorOrNull(source, seq);
         if (built != null) {
-            layer.behavior = built;
+            layer.behavior = layer.behavior == null ? built : TraitBehavior.compose(layer.behavior, built);
         }
     }
 }

@@ -1,5 +1,81 @@
 # Changelog / 変更履歴
 
+## [0.2.18-beta] - 2026-12-11
+
+### 日本語
+- **アドオンMod用 Java API の不具合修正および機能拡充**:
+  - **外部アドオンModへのイベント未配信バグの修正**: `RegisterTraitsEvent` および `ModifyTraitsEvent` が `rohostility` 自身のプライベートな Mod Event Bus にのみ post され、外部アドオンModの Mod Event Bus で受信できなかった問題を `ModLoader.get().postEventWrapContainerInModOrder(...)` による全Mod依存順配信へ修正。
+  - **イベント・ビルダー・定義クラスの安全性と表現力の強化**:
+    - `RegisterTraitsEvent.register(...)` の戻り値を構築済み `TraitBuilder`（後続チェインが無視される罠）から登録済み `TraitDefinition` へ変更し、`RegisterTraitsEvent` / `ModifyTraitsEvent` に `ResourceLocation` オーバーロードおよび `contains` / `getTrait` を追加。
+    - `TraitBuilder` の全フック登録に `null` ガードを追加（`List.copyOf` での NPE 防止）し、複数回の `.canApplyTo(...)` / `.behavior(...)` 呼び出しが上書きではなく合成されるよう改善。あわせて2引数 `addAttribute(attr, amount)` および明示 UUID 指定の5引数 `addAttribute(attr, uuid, name, amount, op)` を追加。
+    - `TraitDefinition` に内部パッケージの `TraitType` を要求しないアドオン向け公開コンストラクタを追加。
+  - **`HostilityAPI` およびレベルHPスケーリングの不具合修正**:
+    - `HostilityAPI.getMobTraits(entity)` が内部リストのライブビューを返していたためループ中の `removeTrait` で `ConcurrentModificationException` が発生していた問題を不変スナップショット (`List.copyOf`) 返却へ修正。
+    - `HostilityAPI.setMobLevel(entity, level)` 等でレベルを下げた際（`level = 0` を含む）に現在HPが新しい最大HPを超過したまま残る、または戦闘中のモブが全回復してしまう問題を現在HP割合を維持してクランプ・再計算するよう修正。
+    - `HostilityAPI` に `isTraitRegistered`、`isHostileMob`、`clearMobTraits`、`rerollMobTraits`、`getPlayerEffectiveMaxLevel`、およびサーバー稼働中の動的アドオン特性変更時のクライアント自動同期を追加。
+
+### English
+- **Addon Mod Java API Bug Fixes & Enhancements**:
+  - **Fixed Cross-Mod Event Bus Dispatch**: Fixed `RegisterTraitsEvent` and `ModifyTraitsEvent` being posted only to `rohostility`'s private Mod Event Bus (which prevented external addon mods from ever receiving them); switched to `ModLoader.get().postEventWrapContainerInModOrder(...)` across all loaded mods in dependency order.
+  - **Hardened Event, Builder & Definition APIs**:
+    - Changed `RegisterTraitsEvent.register(...)` to return the registered `TraitDefinition` instead of an already-consumed `TraitBuilder`, and added `ResourceLocation` overloads plus `contains`/`getTrait` helpers to `RegisterTraitsEvent` and `ModifyTraitsEvent`.
+    - Added null guards to all `TraitBuilder` hook methods, made repeated `.canApplyTo(...)` and `.behavior(...)` calls compose instead of overwrite, and added 2-arg `addAttribute(attr, amount)` and explicit-UUID 5-arg `addAttribute(attr, uuid, name, amount, op)` overloads.
+    - Added a clean public `TraitDefinition` constructor for addons without exposing internal `TraitType`.
+  - **Fixed `HostilityAPI` & Level Health Scaling Bugs**:
+    - Fixed `HostilityAPI.getMobTraits(entity)` returning a live view of the internal list (which caused `ConcurrentModificationException` when removing traits during iteration); it now returns an immutable snapshot (`List.copyOf`).
+    - Fixed `HostilityScaler.applyLevelStats` / `HostilityAPI.setMobLevel` leaving current HP above max HP when lowering a mob's level to `0` (or fully healing damaged bosses); HP now scales proportionally and clamps cleanly.
+    - Added `isTraitRegistered`, `isHostileMob`, `clearMobTraits`, `rerollMobTraits`, `getPlayerEffectiveMaxLevel`, and automatic client sync when addon definitions are modified while a server is running.
+
+## [0.2.17-beta] - 2026-12-11
+
+### 日本語
+- **データパック `reflect_damage` の反射ダメージ・攻撃時特性トリガー仕様の統一**:
+  - データパックの `reflect_damage` を組み込み特性「反撃 (`counterattack`)」と同じ `HostilityEventHandler.executeCounterattack` 経由（`mobAttack` 物理ダメージ＋再帰反射防止ガード＋無敵時間中を含む攻撃時特性 `onDealDamage` 適用）に統一し、`thorns` 変更による不要なレベル倍率二重乗算や無敵時間中の攻撃時特性不発を解消。
+
+### English
+- **Unified Datapack `reflect_damage` with Built-in `counterattack` On-Hit Trigger Behavior**:
+  - Routed datapack `reflect_damage` through `HostilityEventHandler.executeCounterattack` (`mobAttack` physical damage + recursion guard + guaranteed `onDealDamage` on-hit trait triggers even during invulnerability frames), avoiding unintended level-scaling on `thorns` and ensuring on-hit traits consistently apply to attackers on reflected damage.
+
+## [0.2.16-beta] - 2026-12-11
+
+### 日本語
+- **データパック API (`TraitDatapackManager`) の不具合修正および機能補完**:
+  - **2パス決定論的ロード順序への修正**: `SimpleJsonResourceReloadListener` の `HashMap` 順序依存により別データパックで新規追加された特性への `"target"` 上書き・削除が失敗する場合があった問題を、名前空間・パス順ソート＋2パス適用（1パス目: 基本定義、2パス目: `"target"` 上書き）へ修正。
+  - **`reflect_damage` の再帰反射ガード追加**: 反射持ちモブ同士の戦闘で無限反射ループが起きないよう再入防止ガードを追加。
+  - **`on_hit` の確率二重抽選バグ修正**: `bonus_damage` 等（`onOutgoingHurt`）と状態異常・引火等（`onDealDamage`）が別々に `chance` を抽選していた問題を、1ヒットにつき単一の抽選結果を共有するよう修正（あわせて `damage_multiplier`, `armor_pierce`, `protection_pierce`, `heal_flat` に対応）。
+  - **無敵貫通ダメージ（`/kill` 等）および復活阻止エフェクトへの整合性修正**: `on_hurt` のダメージ軽減/無効化および `on_death` の復活処理が `/kill`（`BYPASSES_INVULNERABILITY`）を妨げないよう修正し、`on_death` が `rohostility:revive_prevention` を尊重するよう修正。
+  - **JSON 安全性・検証ログ・多言語テキストコンポーネント対応**: `JsonNull` フィールドでの例外防止、8桁ARGBカラー文字列対応、不明な Attribute / MobEffect / EntityType 指定時の警告ログ出力、`display_name` / `description` での JSON Text Component（`{"translate": "..."}` 等）のサポート、同一レイヤー base / override 間の Attribute Modifier UUID 衝突解消を追加。
+  - **データ駆動フックの拡充とコマンド修正**: 抽選条件 `"conditions"`（`min_level`, `max_level`, `entity_types`, `excluded_entity_types`、タグ `#...` 対応）およびポーション耐性 `"on_effect"`（`deny_beneficial`, `deny_harmful`, `max_harmful_duration`, `immune_effects`）を追加し、`/rohostility trait add` がコロン付きの名前空間特性ID（`mypack:glacial_shell` 等）を引用符なしで受け付けるよう修正。
+
+### English
+- **Datapack API (`TraitDatapackManager`) Bug Fixes & Enhancements**:
+  - **Deterministic Two-Pass Loading**: Fixed `HashMap` iteration-order bugs where `"target"` overrides/removals could run before a cross-datapack trait definition was registered; files are now sorted deterministically and loaded in two passes (primary definitions first, `"target"` overrides second).
+  - **Added `reflect_damage` Recursion Guard**: Added a re-entrancy guard to prevent infinite bounce loops between reflecting mobs.
+  - **Fixed Double RNG Roll in `on_hit`**: Unified `chance` evaluation per hit across `onOutgoingHurt` and `onDealDamage` so `bonus_damage` and hit effects proc atomically (also added `damage_multiplier`, `armor_pierce`, `protection_pierce`, and `heal_flat`).
+  - **Respected `BYPASSES_INVULNERABILITY` & `revive_prevention`**: Prevented `on_hurt` damage reduction/cancellation and `on_death` revives from blocking `/kill`, and made datapack revives respect `rohostility:revive_prevention`.
+  - **JSON Safety, Validation Logging & Localized Text Components**: Added `JsonNull`-safe parsing, 8-digit ARGB hex color support, warning logs for unknown attributes/effects/entity types, JSON Text Component (`{"translate": "..."}`) support in `display_name`/`description`, and distinct Attribute Modifier UUIDs between base definitions and same-layer overrides.
+  - **Expanded Data-Driven Hooks & Command Fix**: Added `"conditions"` (`min_level`, `max_level`, `entity_types`, `excluded_entity_types` with `#tag` support) and `"on_effect"` (`deny_beneficial`, `deny_harmful`, `max_harmful_duration`, `immune_effects`), and fixed `/rohostility trait add` to accept unquoted namespaced trait IDs (`mypack:glacial_shell`).
+
+## [0.2.15-beta] - 2026-12-11
+
+### 日本語
+- **KubeJS API (`2001.6.5` / `Rhino 2001.2.3`) の不具合修正および堅牢化**:
+  - `RoHostilityEvents.modifyTraits` が `EventGroup.common`（`SERVER` / `CLIENT` 限定）で登録されていたため、`startup_scripts` で使用すると `UnsupportedOperationException` になっていた問題を `ScriptTypePredicate.STARTUP_OR_SERVER` へ修正。
+  - `TraitBuilderJS.addAttribute` の3引数オーバーロード競合（Rhino の `TypeWrapper` 優先度衝突による `ambiguous method` エラー）および `TraitBuilderJS.color` に数値を渡した際に文字列オーバーロードへ誤誘導され16進数として誤解釈されていた不具合を解消（KubeJS `Color`・色名・8桁ARGB・2引数 `addAttribute` にも対応）。
+  - `EventHandler.post(ScriptType.SERVER, ...)` が `STARTUP` リスナーまで再実行してしまう仕様を回避し、`startup_scripts` と `server_scripts` の適用レイヤーを厳密に分離。
+  - `startup_scripts` の特性登録・変更タイミングを全 Forge レジストリおよびアドオンModイベント完了後の `afterInit` に統一し、データパック特性ロード直後に `server_scripts` の変更が適用されるようリロード順序を修正（`/kubejs reload server_scripts`・`/kubejs reload startup_scripts` 単体実行時の再適用と同期にも対応）。
+  - JS フックコールバック実行時の例外を捕捉して KubeJS コンソールへ出力し、スクリプトエラーでサーバーがクラッシュしないよう保護。あわせて `.canApplyTo((entity, level) => ...)` を公開し、`@Info` / `@HideFromJS` を整備。
+  - 同一イベント内での `create` → `modify` / `remove` の記述順適用、同一レイヤー複数 `modify` 時のフック合成、レイヤー間の Attribute Modifier UUID 衝突解消、上位レイヤーでの既存ID上書き時の下位定義保護、専用サーバー⇔シングルプレイ遷移時の同期レイヤー残留防止、および各 `Trait*Context` / `HostilityAPI` のヘルパー・正規化漏れを修正。
+
+### English
+- **KubeJS API (`2001.6.5` / `Rhino 2001.2.3`) Bug Fixes & Hardening**:
+  - Fixed `RoHostilityEvents.modifyTraits` using `EventGroup.common` (`SERVER` / `CLIENT` only), which threw `UnsupportedOperationException` in `startup_scripts`; switched to `ScriptTypePredicate.STARTUP_OR_SERVER`.
+  - Fixed Rhino `TypeWrapper` overload ambiguity crash in `TraitBuilderJS.addAttribute` and numeric-to-string overload hijacking in `TraitBuilderJS.color` (added support for KubeJS `Color`, named colors, 8-digit ARGB hex, and 2-arg `addAttribute`).
+  - Isolated `STARTUP` and `SERVER` event dispatching so `EventHandler.post(ScriptType.SERVER, ...)` no longer re-runs `startup_scripts` listeners into the `KUBEJS_SERVER` layer.
+  - Moved `startup_scripts` trait application to `afterInit` (after all Forge `Attribute`/`MobEffect` registries and addon mod events complete) and hooked `server_scripts` trait application immediately after `TraitDatapackManager` reload (also supporting live `/kubejs reload server_scripts` and `/kubejs reload startup_scripts`).
+  - Wrapped JS trait callbacks in exception handlers logging to KubeJS consoles to prevent script errors from crashing the server, exposed `.canApplyTo((entity, level) => ...)`, and added `@Info` / `@HideFromJS` annotations.
+  - Fixed ordered `create` → `modify` / `remove` execution in `ModifyTraitsEventJS`, multi-`modify` behavior composition within a layer, cross-layer Attribute Modifier UUID collisions, lower-layer base definition preservation on ID collisions, `REMOTE_SYNC` / `KUBEJS_SERVER` layer cleanup across session transitions, and ID normalization / helper methods across `Trait*Context` and `HostilityAPI`.
+
 ## [0.2.14-beta] - 2026-12-11
 
 ### 日本語

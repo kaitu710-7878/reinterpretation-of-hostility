@@ -133,38 +133,71 @@ public final class HostilityScaler {
 
     public static void applyLevelStats(LivingEntity entity, int level) {
         double modifier = ModConfig.COMMON.statScalingModifier.get();
-        if (modifier <= 0.0) {
-            return;
-        }
-
         AttributeInstance healthAttr = entity.getAttribute(Attributes.MAX_HEALTH);
         if (healthAttr != null) {
+            float prevMax = entity.getMaxHealth();
+            float prevHp = entity.getHealth();
+            float hpRatio = prevMax > 0.0f ? Mth.clamp(prevHp / prevMax, 0.0f, 1.0f) : 1.0f;
+
             healthAttr.removeModifier(LEVEL_HEALTH_UUID);
-            double healthBonus = level * ModConfig.COMMON.healthBonusPerLevel.get() * modifier;
-            if (healthBonus > 0.0) {
-                healthAttr.addPermanentModifier(new AttributeModifier(
-                        LEVEL_HEALTH_UUID,
-                        "rohostility_level_health",
-                        healthBonus,
-                        AttributeModifier.Operation.MULTIPLY_TOTAL
-                ));
-                entity.setHealth(entity.getMaxHealth());
+            if (modifier > 0.0 && level > 0) {
+                double healthBonus = level * ModConfig.COMMON.healthBonusPerLevel.get() * modifier;
+                if (healthBonus > 0.0) {
+                    healthAttr.addPermanentModifier(new AttributeModifier(
+                            LEVEL_HEALTH_UUID,
+                            "rohostility_level_health",
+                            healthBonus,
+                            AttributeModifier.Operation.MULTIPLY_TOTAL
+                    ));
+                }
+            }
+            if (entity.isAlive() && prevHp > 0.0f) {
+                float newMax = entity.getMaxHealth();
+                entity.setHealth(Mth.clamp(newMax * hpRatio, Math.min(1.0f, newMax), newMax));
             }
         }
 
         AttributeInstance damageAttr = entity.getAttribute(Attributes.ATTACK_DAMAGE);
         if (damageAttr != null) {
             damageAttr.removeModifier(LEVEL_DAMAGE_UUID);
-            double damageBonus = level * ModConfig.COMMON.damageBonusPerLevel.get() * modifier;
-            if (damageBonus > 0.0) {
-                damageAttr.addPermanentModifier(new AttributeModifier(
-                        LEVEL_DAMAGE_UUID,
-                        "rohostility_level_damage",
-                        damageBonus,
-                        AttributeModifier.Operation.MULTIPLY_TOTAL
-                ));
+            if (modifier > 0.0 && level > 0) {
+                double damageBonus = level * ModConfig.COMMON.damageBonusPerLevel.get() * modifier;
+                if (damageBonus > 0.0) {
+                    damageAttr.addPermanentModifier(new AttributeModifier(
+                            LEVEL_DAMAGE_UUID,
+                            "rohostility_level_damage",
+                            damageBonus,
+                            AttributeModifier.Operation.MULTIPLY_TOTAL
+                    ));
+                }
             }
         }
+    }
+
+    public static void clearTraitsFromMob(LivingEntity entity, MobTraitCapability cap) {
+        List<String> snapshot = new ArrayList<>(cap.getTraitIds());
+        if (snapshot.isEmpty()) {
+            return;
+        }
+        TraitContext ctx = new TraitContext(entity, cap.level, cap, entity.level().getGameTime());
+        for (String id : snapshot) {
+            cap.removeTraitId(id);
+            TraitDefinition def = TraitRegistry.get(id);
+            if (def != null) {
+                for (TraitBehavior behavior : def.getEffectiveBehaviors()) {
+                    behavior.onRemove(ctx);
+                }
+            }
+        }
+    }
+
+    public static void rerollMobTraits(LivingEntity entity, MobTraitCapability cap) {
+        clearTraitsFromMob(entity, cap);
+        if (cap.level >= ModConfig.COMMON.traitMinLevel.get()) {
+            rollTraits(entity, cap, cap.level, entity.getRandom());
+            applyTraitSpawnAttributes(entity, cap);
+        }
+        syncToTracking(entity, cap);
     }
 
     private static void rollTraits(LivingEntity entity, MobTraitCapability cap, int level, RandomSource random) {

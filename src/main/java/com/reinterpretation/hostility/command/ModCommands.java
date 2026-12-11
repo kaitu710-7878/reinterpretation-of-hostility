@@ -5,11 +5,10 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.reinterpretation.hostility.ReinterpretationOfHostility;
+import com.reinterpretation.hostility.api.HostilityAPI;
 import com.reinterpretation.hostility.api.trait.TraitDefinition;
 import com.reinterpretation.hostility.api.trait.TraitRegistry;
-import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.capability.PlayerDifficultyCapability;
-import com.reinterpretation.hostility.logic.HostilityScaler;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -22,7 +21,6 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.Arrays;
 import java.util.Collection;
 
 @Mod.EventBusSubscriber(modid = ReinterpretationOfHostility.MODID)
@@ -86,11 +84,15 @@ public final class ModCommands {
                 .then(Commands.literal("trait")
                         .then(Commands.literal("add")
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .then(Commands.argument("trait", StringArgumentType.string())
+                                        .then(Commands.argument("trait", StringArgumentType.greedyString())
                                                 .suggests(TRAIT_SUGGESTIONS)
                                                 .executes(ctx -> {
                                                     Collection<? extends Entity> entities = EntityArgument.getEntities(ctx, "targets");
-                                                    String traitId = StringArgumentType.getString(ctx, "trait");
+                                                    String rawTraitArg = StringArgumentType.getString(ctx, "trait").trim();
+                                                    if (rawTraitArg.length() >= 2 && rawTraitArg.startsWith("\"") && rawTraitArg.endsWith("\"")) {
+                                                        rawTraitArg = rawTraitArg.substring(1, rawTraitArg.length() - 1).trim();
+                                                    }
+                                                    String traitId = rawTraitArg;
                                                     TraitDefinition trait = TraitRegistry.get(traitId);
                                                     if (trait == null || !trait.isEnabled()) {
                                                         ctx.getSource().sendFailure(
@@ -99,12 +101,7 @@ public final class ModCommands {
                                                     }
                                                     int count = 0;
                                                     for (Entity entity : entities) {
-                                                        if (entity instanceof LivingEntity living && MobTraitCapability.hasCap(living)) {
-                                                            MobTraitCapability cap = MobTraitCapability.get(living);
-                                                            cap.initialized = true;
-                                                            cap.addTraitId(trait.getId());
-                                                            HostilityScaler.applyTraitSpawnAttributes(living, cap);
-                                                            HostilityScaler.syncToTracking(living, cap);
+                                                        if (entity instanceof LivingEntity living && HostilityAPI.addTrait(living, trait.getId())) {
                                                             count++;
                                                         }
                                                     }

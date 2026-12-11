@@ -12,6 +12,7 @@ import com.reinterpretation.hostility.item.ModItems;
 import com.reinterpretation.hostility.network.NetworkHandler;
 import com.reinterpretation.hostility.trait.BuiltinTraitBehaviors;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoader;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig.Type;
@@ -42,10 +43,10 @@ public class ReinterpretationOfHostility {
 
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
+            BuiltinTraitBehaviors.registerAll();
             NetworkHandler.register();
-            IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
-            modEventBus.post(new RegisterTraitsEvent());
-            modEventBus.post(new ModifyTraitsEvent());
+            ModLoader.get().postEventWrapContainerInModOrder(new RegisterTraitsEvent());
+            ModLoader.get().postEventWrapContainerInModOrder(new ModifyTraitsEvent());
         });
         LOGGER.info("Reinterpretation of Hostility common setup complete.");
     }

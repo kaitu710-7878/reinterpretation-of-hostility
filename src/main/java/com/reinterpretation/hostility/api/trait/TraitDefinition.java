@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Complete runtime definition of a hostility trait, supporting layered overrides
@@ -44,6 +45,7 @@ public class TraitDefinition {
         public boolean replaceBehavior;
         @Nullable
         public TraitBehavior behavior;
+        public int appliedCount;
 
         public boolean isEmpty() {
             return cost == null
@@ -76,6 +78,16 @@ public class TraitDefinition {
 
     public TraitDefinition(
             String id,
+            int baseCost,
+            int baseWeight,
+            int baseColor,
+            @Nullable TraitBehavior baseBehavior
+    ) {
+        this(TraitRegistry.normalizeId(id), LayerSource.ADDON, null, baseCost, baseWeight, baseColor, true, null, null, baseBehavior);
+    }
+
+    public TraitDefinition(
+            String id,
             LayerSource origin,
             @Nullable TraitType builtinType,
             int baseCost,
@@ -86,8 +98,8 @@ public class TraitDefinition {
             @Nullable String baseDescription,
             @Nullable TraitBehavior baseBehavior
     ) {
-        this.id = id;
-        this.origin = origin;
+        this.id = Objects.requireNonNull(id, "id");
+        this.origin = origin != null ? origin : LayerSource.ADDON;
         this.builtinType = builtinType;
         this.baseCost = Math.max(1, baseCost);
         this.baseWeight = Math.max(1, baseWeight);
@@ -115,6 +127,10 @@ public class TraitDefinition {
         return builtinType != null;
     }
 
+    public TraitBehavior getBaseBehavior() {
+        return baseBehavior;
+    }
+
     public void setLayer(LayerSource source, OverrideLayer layer) {
         if (layer == null || layer.isEmpty()) {
             layers.remove(source);
@@ -129,6 +145,22 @@ public class TraitDefinition {
 
     public void clearLayer(LayerSource source) {
         layers.remove(source);
+    }
+
+    @Nullable
+    public OverrideLayer getLayer(LayerSource source) {
+        return layers.get(source);
+    }
+
+    public void copyHigherLayersFrom(TraitDefinition previous, LayerSource aboveSource) {
+        for (LayerSource src : LayerSource.values()) {
+            if (src.ordinal() > aboveSource.ordinal()) {
+                OverrideLayer prevLayer = previous.layers.get(src);
+                if (prevLayer != null && !prevLayer.isEmpty()) {
+                    layers.put(src, prevLayer);
+                }
+            }
+        }
     }
 
     public int getCost() {
@@ -191,10 +223,11 @@ public class TraitDefinition {
     }
 
     public String getTranslationKey() {
-        if (id.contains(":")) {
-            return "trait." + id.replace(':', '.');
+        String sanitized = id.replace('/', '.');
+        if (sanitized.contains(":")) {
+            return "trait." + sanitized.replace(':', '.');
         }
-        return "trait." + ReinterpretationOfHostility.MODID + "." + id;
+        return "trait." + ReinterpretationOfHostility.MODID + "." + sanitized;
     }
 
     public String getDescTranslationKey() {
@@ -205,7 +238,7 @@ public class TraitDefinition {
         int color = getColor();
         String custom = getCustomDisplayName();
         if (custom != null && !custom.isEmpty()) {
-            return Component.literal(custom).withStyle(style -> style.withColor(color));
+            return parseCustomComponent(custom).withStyle(style -> style.withColor(color));
         }
         return Component.translatable(getTranslationKey()).withStyle(style -> style.withColor(color));
     }
@@ -213,9 +246,24 @@ public class TraitDefinition {
     public MutableComponent getDescription() {
         String custom = getCustomDescription();
         if (custom != null && !custom.isEmpty()) {
-            return Component.literal(custom);
+            return parseCustomComponent(custom);
         }
         return Component.translatable(getDescTranslationKey());
+    }
+
+    private static MutableComponent parseCustomComponent(String raw) {
+        String trimmed = raw.trim();
+        if ((trimmed.startsWith("{") && trimmed.endsWith("}"))
+                || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+            try {
+                MutableComponent parsed = Component.Serializer.fromJson(trimmed);
+                if (parsed != null) {
+                    return parsed;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return Component.literal(raw);
     }
 
     public List<TraitBehavior> getEffectiveBehaviors() {

@@ -1,6 +1,8 @@
 package com.reinterpretation.hostility.api.trait.context;
 
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 
@@ -40,6 +42,18 @@ public class TraitDeathContext {
 
     public DamageSource getSource() {
         return source;
+    }
+
+    public long getGameTime() {
+        return entity.level().getGameTime();
+    }
+
+    public RandomSource getRandom() {
+        return entity.getRandom();
+    }
+
+    public boolean hasTrait(String traitId) {
+        return capability != null && capability.hasTrait(TraitRegistry.normalizeId(traitId));
     }
 
     public boolean isCanceled() {

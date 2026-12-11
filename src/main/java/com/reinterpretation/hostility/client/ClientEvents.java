@@ -29,6 +29,7 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -66,6 +67,11 @@ public final class ClientEvents {
     public static final class ForgeBusEvents {
 
         private static boolean renderingIllusion = false;
+
+        @SubscribeEvent
+        public static void onClientLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+            TraitRegistry.clearLayer(TraitDefinition.LayerSource.REMOTE_SYNC);
+        }
 
         @SubscribeEvent
         public static void onItemTooltip(ItemTooltipEvent event) {

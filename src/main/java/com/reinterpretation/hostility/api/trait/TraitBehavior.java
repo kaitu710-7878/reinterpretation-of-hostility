@@ -75,4 +75,84 @@ public interface TraitBehavior {
     default boolean canApplyTo(LivingEntity entity, int level) {
         return true;
     }
+
+    /**
+     * Composes two behaviors sequentially so multiple modifications within the same layer do not overwrite each other.
+     */
+    static TraitBehavior compose(TraitBehavior first, TraitBehavior second) {
+        if (first == null || first == EMPTY) {
+            return second != null ? second : EMPTY;
+        }
+        if (second == null || second == EMPTY) {
+            return first;
+        }
+        return new TraitBehavior() {
+            @Override
+            public void onApply(TraitContext ctx) {
+                first.onApply(ctx);
+                second.onApply(ctx);
+            }
+
+            @Override
+            public void onRemove(TraitContext ctx) {
+                first.onRemove(ctx);
+                second.onRemove(ctx);
+            }
+
+            @Override
+            public void onTick(TraitContext ctx) {
+                first.onTick(ctx);
+                second.onTick(ctx);
+            }
+
+            @Override
+            public void onAttacked(TraitDamageContext ctx) {
+                first.onAttacked(ctx);
+                if (!ctx.isCanceled()) {
+                    second.onAttacked(ctx);
+                }
+            }
+
+            @Override
+            public void onIncomingHurt(TraitDamageContext ctx) {
+                first.onIncomingHurt(ctx);
+                if (!ctx.isCanceled()) {
+                    second.onIncomingHurt(ctx);
+                }
+            }
+
+            @Override
+            public void onOutgoingHurt(TraitDamageContext ctx) {
+                first.onOutgoingHurt(ctx);
+                if (!ctx.isCanceled()) {
+                    second.onOutgoingHurt(ctx);
+                }
+            }
+
+            @Override
+            public void onDealDamage(TraitHitContext ctx) {
+                first.onDealDamage(ctx);
+                second.onDealDamage(ctx);
+            }
+
+            @Override
+            public void onDeath(TraitDeathContext ctx) {
+                first.onDeath(ctx);
+                if (!ctx.isCanceled()) {
+                    second.onDeath(ctx);
+                }
+            }
+
+            @Override
+            public void onEffectApplicable(TraitEffectContext ctx) {
+                first.onEffectApplicable(ctx);
+                second.onEffectApplicable(ctx);
+            }
+
+            @Override
+            public boolean canApplyTo(LivingEntity entity, int level) {
+                return first.canApplyTo(entity, level) && second.canApplyTo(entity, level);
+            }
+        };
+    }
 }

@@ -1,5 +1,6 @@
 package com.reinterpretation.hostility.api.trait.context;
 
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.damage.ModDamageTypes;
 import net.minecraft.core.registries.Registries;
@@ -86,6 +87,14 @@ public class TraitDamageContext {
 
     public Set<String> getAttackerTraits() {
         return attackerTraits;
+    }
+
+    public boolean hasTargetTrait(String traitId) {
+        return targetCapability != null && targetCapability.hasTrait(TraitRegistry.normalizeId(traitId));
+    }
+
+    public boolean hasAttackerTrait(String traitId) {
+        return attackerTraits.contains(TraitRegistry.normalizeId(traitId));
     }
 
     public DamageSource getSource() {
@@ -180,8 +189,16 @@ public class TraitDamageContext {
                 && source.getDirectEntity() == source.getEntity();
     }
 
+    public void addTargetEffect(String effectId, int durationTicks) {
+        addTargetEffect(effectId, durationTicks, 0);
+    }
+
     public void addTargetEffect(String effectId, int durationTicks, int amplifier) {
         addEffectTo(target, effectId, durationTicks, amplifier);
+    }
+
+    public void addAttackerEffect(String effectId, int durationTicks) {
+        addAttackerEffect(effectId, durationTicks, 0);
     }
 
     public void addAttackerEffect(String effectId, int durationTicks, int amplifier) {

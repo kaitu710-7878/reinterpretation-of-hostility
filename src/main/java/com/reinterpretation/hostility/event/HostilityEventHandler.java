@@ -14,6 +14,7 @@ import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.capability.PlayerDifficultyCapability;
 import com.reinterpretation.hostility.config.ModConfig;
 import com.reinterpretation.hostility.damage.ModDamageTypes;
+import com.reinterpretation.hostility.datapack.TraitDatapackManager;
 import com.reinterpretation.hostility.effect.ModEffects;
 import com.reinterpretation.hostility.item.ModItems;
 import com.reinterpretation.hostility.item.SealedItem;
@@ -38,6 +39,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -114,6 +116,13 @@ public final class HostilityEventHandler {
         } else {
             SyncTraitDefinitionsS2CPacket.sendToAll();
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent event) {
+        TraitDatapackManager.clearCache();
+        TraitRegistry.clearLayer(TraitDefinition.LayerSource.DATAPACK);
+        TraitRegistry.clearLayer(TraitDefinition.LayerSource.KUBEJS_SERVER);
     }
 
     @SubscribeEvent
@@ -290,14 +299,15 @@ public final class HostilityEventHandler {
             return;
         }
         LivingEntity attacker = source.getEntity() instanceof LivingEntity living ? living : null;
+        AttackerSnapshot inAttackerSnap = attacker != null ? getAttackerSnapshot(attacker) : null;
         long gameTime = target.level().getGameTime();
         TraitDamageContext ctx = new TraitDamageContext(
                 target,
                 attacker,
                 cap.level,
-                0,
+                inAttackerSnap != null ? inAttackerSnap.level() : 0,
                 cap,
-                Set.of(),
+                inAttackerSnap != null ? inAttackerSnap.traitIds() : Set.of(),
                 source,
                 event.getAmount(),
                 gameTime
@@ -318,11 +328,22 @@ public final class HostilityEventHandler {
     }
 
     public static void executeCounterattack(LivingEntity target, LivingEntity attacker, MobTraitCapability cap, long gameTime) {
+        executeCounterattack(target, attacker, cap, 3.0f, gameTime);
+    }
+
+    public static void executeCounterattack(LivingEntity target, LivingEntity attacker, @javax.annotation.Nullable MobTraitCapability cap, float amount, long gameTime) {
+        if (handlingCounterattack) {
+            return;
+        }
         handlingCounterattack = true;
         try {
-            attacker.hurt(target.damageSources().mobAttack(target), 3.0f);
-            AttackerSnapshot snapshot = new AttackerSnapshot(cap.level, new LinkedHashSet<>(cap.getTraitIds()));
-            triggerOnHitTraits(target, snapshot, attacker, gameTime);
+            attacker.hurt(target.damageSources().mobAttack(target), amount);
+            AttackerSnapshot snapshot = cap != null
+                    ? new AttackerSnapshot(cap.level, new LinkedHashSet<>(cap.getTraitIds()))
+                    : getAttackerSnapshot(target);
+            if (snapshot != null) {
+                triggerOnHitTraits(target, snapshot, attacker, gameTime);
+            }
         } finally {
             handlingCounterattack = false;
         }
@@ -343,13 +364,14 @@ public final class HostilityEventHandler {
         if (targetCap != null) {
             targetCap.lastDamageTick = gameTime;
             if (!targetCap.getTraitIds().isEmpty()) {
+                AttackerSnapshot inAttackerSnap = attacker != null ? getAttackerSnapshot(attacker) : null;
                 TraitDamageContext inCtx = new TraitDamageContext(
                         target,
                         attacker,
                         targetCap.level,
-                        0,
+                        inAttackerSnap != null ? inAttackerSnap.level() : 0,
                         targetCap,
-                        Set.of(),
+                        inAttackerSnap != null ? inAttackerSnap.traitIds() : Set.of(),
                         source,
                         event.getAmount(),
                         gameTime
