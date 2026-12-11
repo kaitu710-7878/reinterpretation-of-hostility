@@ -1,11 +1,14 @@
 package com.reinterpretation.hostility.logic;
 
+import com.reinterpretation.hostility.api.trait.TraitBehavior;
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
+import com.reinterpretation.hostility.api.trait.context.TraitContext;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.capability.PlayerDifficultyCapability;
 import com.reinterpretation.hostility.config.ModConfig;
 import com.reinterpretation.hostility.network.NetworkHandler;
 import com.reinterpretation.hostility.network.SyncMobTraitsS2CPacket;
-import com.reinterpretation.hostility.trait.TraitType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -30,28 +33,6 @@ public final class HostilityScaler {
             UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0001");
     private static final UUID LEVEL_DAMAGE_UUID =
             UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0002");
-    private static final UUID STEP_UP_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0003");
-    private static final UUID STURDY_ARMOR_ADD_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0004");
-    private static final UUID STURDY_ARMOR_MULT_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0005");
-    private static final UUID STURDY_TOUGH_ADD_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0006");
-    private static final UUID STURDY_TOUGH_MULT_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0007");
-    private static final UUID VITALITY_HEALTH_ADD_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0008");
-    private static final UUID VITALITY_HEALTH_MULT_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc0009");
-    private static final UUID SWIFT_SPEED_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc000a");
-    private static final UUID HEAVY_SPEED_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc000b");
-    private static final UUID HEAVY_KB_RES_UUID =
-            UUID.fromString("7a1c4b20-1122-4334-9556-88aabbcc000c");
-    private static final UUID HEAVY_DMG_UUID =
-            UUID.fromString("7a1c4b20-4334-1122-9556-88aabbcc000d");
 
     private HostilityScaler() {
     }
@@ -104,7 +85,7 @@ public final class HostilityScaler {
         }
 
         if (level >= ModConfig.COMMON.traitMinLevel.get()) {
-            rollTraits(cap, level, random);
+            rollTraits(entity, cap, level, random);
             applyTraitSpawnAttributes(entity, cap);
         }
 
@@ -122,47 +103,15 @@ public final class HostilityScaler {
     }
 
     public static void applyTraitSpawnAttributes(LivingEntity entity, MobTraitCapability cap) {
-        if (cap.hasTrait(TraitType.STEP_UP)) {
-            addPermanentModifier(entity, ForgeMod.STEP_HEIGHT_ADDITION.get(), STEP_UP_UUID,
-                    "rohostility_step_up", 100.0, AttributeModifier.Operation.ADDITION);
-        }
-        if (cap.hasTrait(TraitType.STURDY)) {
-            addPermanentModifier(entity, Attributes.ARMOR, STURDY_ARMOR_ADD_UUID,
-                    "rohostility_sturdy_armor_add", 8.0, AttributeModifier.Operation.ADDITION);
-            addPermanentModifier(entity, Attributes.ARMOR, STURDY_ARMOR_MULT_UUID,
-                    "rohostility_sturdy_armor_mult", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-            addPermanentModifier(entity, Attributes.ARMOR_TOUGHNESS, STURDY_TOUGH_ADD_UUID,
-                    "rohostility_sturdy_tough_add", 8.0, AttributeModifier.Operation.ADDITION);
-            addPermanentModifier(entity, Attributes.ARMOR_TOUGHNESS, STURDY_TOUGH_MULT_UUID,
-                    "rohostility_sturdy_tough_mult", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        }
-        if (cap.hasTrait(TraitType.VITALITY)) {
-            addPermanentModifier(entity, Attributes.MAX_HEALTH, VITALITY_HEALTH_ADD_UUID,
-                    "rohostility_vitality_health_add", 10.0, AttributeModifier.Operation.ADDITION);
-            addPermanentModifier(entity, Attributes.MAX_HEALTH, VITALITY_HEALTH_MULT_UUID,
-                    "rohostility_vitality_health_mult", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-            entity.setHealth(entity.getMaxHealth());
-        }
-        if (cap.hasTrait(TraitType.SWIFT)) {
-            addPermanentModifier(entity, Attributes.MOVEMENT_SPEED, SWIFT_SPEED_UUID,
-                    "rohostility_swift_speed", 0.15, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        }
-        if (cap.hasTrait(TraitType.HEAVY)) {
-            addPermanentModifier(entity, Attributes.MOVEMENT_SPEED, HEAVY_SPEED_UUID,
-                    "rohostility_heavy_speed", -0.15, AttributeModifier.Operation.MULTIPLY_TOTAL);
-            addPermanentModifier(entity, Attributes.KNOCKBACK_RESISTANCE, HEAVY_KB_RES_UUID,
-                    "rohostility_heavy_kb_res", 0.30, AttributeModifier.Operation.ADDITION);
-            addPermanentModifier(entity, Attributes.ATTACK_DAMAGE, HEAVY_DMG_UUID,
-                    "rohostility_heavy_dmg", 0.10, AttributeModifier.Operation.MULTIPLY_TOTAL);
-        }
-    }
-
-    private static void addPermanentModifier(LivingEntity entity, Attribute attr, UUID uuid,
-                                             String name, double amount, AttributeModifier.Operation op) {
-        AttributeInstance inst = entity.getAttribute(attr);
-        if (inst != null) {
-            inst.removeModifier(uuid);
-            inst.addPermanentModifier(new AttributeModifier(uuid, name, amount, op));
+        TraitContext ctx = new TraitContext(entity, cap.level, cap, entity.level().getGameTime());
+        for (String id : cap.getTraitIds()) {
+            TraitDefinition def = TraitRegistry.get(id);
+            if (def == null || !def.isEnabled()) {
+                continue;
+            }
+            for (TraitBehavior behavior : def.getEffectiveBehaviors()) {
+                behavior.onApply(ctx);
+            }
         }
     }
 
@@ -218,22 +167,22 @@ public final class HostilityScaler {
         }
     }
 
-    private static void rollTraits(MobTraitCapability cap, int level, RandomSource random) {
+    private static void rollTraits(LivingEntity entity, MobTraitCapability cap, int level, RandomSource random) {
         int budget = level;
         int maxTraits = ModConfig.COMMON.maxTraitCount.get();
 
         while (cap.getTraitIds().size() < maxTraits && budget > 0) {
-            List<TraitType> candidates = new ArrayList<>();
+            List<TraitDefinition> candidates = new ArrayList<>();
             int totalWeight = 0;
 
-            for (TraitType type : TraitType.values()) {
-                if (!type.isEnabled() || cap.hasTrait(type)) {
+            for (TraitDefinition def : TraitRegistry.getEnabledTraits()) {
+                if (cap.hasTrait(def.getId())) {
                     continue;
                 }
-                int cost = type.getCost();
-                if (cost <= budget) {
-                    candidates.add(type);
-                    totalWeight += Math.max(1, type.getWeight());
+                int cost = def.getCost();
+                if (cost <= budget && canApplyAll(def, entity, level)) {
+                    candidates.add(def);
+                    totalWeight += Math.max(1, def.getWeight());
                 }
             }
 
@@ -242,12 +191,12 @@ public final class HostilityScaler {
             }
 
             int pick = random.nextInt(totalWeight);
-            TraitType chosen = null;
+            TraitDefinition chosen = null;
             int acc = 0;
-            for (TraitType type : candidates) {
-                acc += Math.max(1, type.getWeight());
+            for (TraitDefinition def : candidates) {
+                acc += Math.max(1, def.getWeight());
                 if (pick < acc) {
-                    chosen = type;
+                    chosen = def;
                     break;
                 }
             }
@@ -256,9 +205,18 @@ public final class HostilityScaler {
                 break;
             }
 
-            cap.addTrait(chosen);
+            cap.addTraitId(chosen.getId());
             budget -= chosen.getCost();
         }
+    }
+
+    private static boolean canApplyAll(TraitDefinition def, LivingEntity entity, int level) {
+        for (TraitBehavior behavior : def.getEffectiveBehaviors()) {
+            if (!behavior.canApplyTo(entity, level)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static void syncToTracking(LivingEntity entity, MobTraitCapability cap) {

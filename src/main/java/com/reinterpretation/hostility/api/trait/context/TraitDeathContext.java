@@ -1,0 +1,60 @@
+package com.reinterpretation.hostility.api.trait.context;
+
+import com.reinterpretation.hostility.capability.MobTraitCapability;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+
+import javax.annotation.Nullable;
+
+/**
+ * Context passed to trait death hooks.
+ */
+public class TraitDeathContext {
+
+    private final LivingEntity entity;
+    private final int level;
+    @Nullable
+    private final MobTraitCapability capability;
+    private final DamageSource source;
+    private boolean canceled;
+
+    public TraitDeathContext(LivingEntity entity, int level, @Nullable MobTraitCapability capability, DamageSource source) {
+        this.entity = entity;
+        this.level = level;
+        this.capability = capability;
+        this.source = source;
+    }
+
+    public LivingEntity getEntity() {
+        return entity;
+    }
+
+    public int getLevel() {
+        return level;
+    }
+
+    @Nullable
+    public MobTraitCapability getCapability() {
+        return capability;
+    }
+
+    public DamageSource getSource() {
+        return source;
+    }
+
+    public boolean isCanceled() {
+        return canceled;
+    }
+
+    public void cancel() {
+        this.canceled = true;
+    }
+
+    public void setHealth(float health) {
+        entity.setHealth(health);
+    }
+
+    public void healPercent(float percent) {
+        entity.setHealth(Math.max(1.0f, entity.getMaxHealth() * percent));
+    }
+}

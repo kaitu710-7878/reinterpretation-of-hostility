@@ -52,6 +52,14 @@ public final class NetworkHandler {
                 SaveDebugEditorC2SPacket::handle,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER)
         );
+        CHANNEL.registerMessage(
+                nextId++,
+                SyncTraitDefinitionsS2CPacket.class,
+                SyncTraitDefinitionsS2CPacket::encode,
+                SyncTraitDefinitionsS2CPacket::decode,
+                SyncTraitDefinitionsS2CPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
+        );
     }
 
     public static void sendToServer(Object packet) {

@@ -5,10 +5,11 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.reinterpretation.hostility.ReinterpretationOfHostility;
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.capability.PlayerDifficultyCapability;
 import com.reinterpretation.hostility.logic.HostilityScaler;
-import com.reinterpretation.hostility.trait.TraitType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -29,7 +30,7 @@ public final class ModCommands {
 
     private static final SuggestionProvider<CommandSourceStack> TRAIT_SUGGESTIONS =
             (ctx, builder) -> SharedSuggestionProvider.suggest(
-                    Arrays.stream(TraitType.values()).map(TraitType::getId), builder);
+                    TraitRegistry.getEnabledTraits().stream().map(TraitDefinition::getId), builder);
 
     private ModCommands() {
     }
@@ -85,13 +86,13 @@ public final class ModCommands {
                 .then(Commands.literal("trait")
                         .then(Commands.literal("add")
                                 .then(Commands.argument("targets", EntityArgument.entities())
-                                        .then(Commands.argument("trait", StringArgumentType.word())
+                                        .then(Commands.argument("trait", StringArgumentType.string())
                                                 .suggests(TRAIT_SUGGESTIONS)
                                                 .executes(ctx -> {
                                                     Collection<? extends Entity> entities = EntityArgument.getEntities(ctx, "targets");
                                                     String traitId = StringArgumentType.getString(ctx, "trait");
-                                                    TraitType trait = TraitType.byId(traitId);
-                                                    if (trait == null) {
+                                                    TraitDefinition trait = TraitRegistry.get(traitId);
+                                                    if (trait == null || !trait.isEnabled()) {
                                                         ctx.getSource().sendFailure(
                                                                 Component.translatable("command.rohostility.trait.unknown", traitId));
                                                         return 0;
@@ -101,7 +102,7 @@ public final class ModCommands {
                                                         if (entity instanceof LivingEntity living && MobTraitCapability.hasCap(living)) {
                                                             MobTraitCapability cap = MobTraitCapability.get(living);
                                                             cap.initialized = true;
-                                                            cap.addTrait(trait);
+                                                            cap.addTraitId(trait.getId());
                                                             HostilityScaler.applyTraitSpawnAttributes(living, cap);
                                                             HostilityScaler.syncToTracking(living, cap);
                                                             count++;

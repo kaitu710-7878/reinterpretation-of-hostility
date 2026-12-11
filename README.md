@@ -98,11 +98,15 @@ A Minecraft 1.20.1 (Forge) enemy-scaling mod reinterpreting **L2Hostility**. It 
 - `/rohostility unlock <targets>`: Unlock the hostility system for target players.
 - **Debug Mob Editor (`rohostility:debug_mob_editor`)**: Right-click to open a scrollable GUI to configure target level and traits; right-click any hostile mob to respawn it with those overridden settings.
 
-### 7. License & Attribution
+### 7. Customization & Extension API (KubeJS / Datapack / Addon Mods)
+- Supports adding new traits, replacing or hooking existing trait behaviors, adjusting parameters (cost/weight/color/name/description), and removing traits via **KubeJS (`RoHostilityEvents`)**, **Datapacks (`data/<ns>/rohostility/traits/*.json`)**, or **Addon Mods (`RegisterTraitsEvent` / `ModifyTraitsEvent` — no Mixins required)**.
+- See [API.md](API.md) for full documentation and examples.
+
+### 8. License & Attribution
 This project is licensed under the **GNU Lesser General Public License v2.1 (LGPL-2.1)**. See `LICENSE` for details.
 - **Texture Attribution**: The status effect icon for **Curse (`curse.png`)** is reused from **L2Complements** (by Minecraft-LightLand, licensed under LGPL-2.1).
 
-### 8. Installation & Configuration
+### 9. Installation & Configuration
 1. Install Minecraft 1.20.1 with Forge (`47.4.0+`).
 2. Place **L2Library** (and optionally Curios API / Jade / Neat) into your `mods` folder.
 3. Place `rohostility-<version>.jar` into your `mods` folder.
@@ -206,11 +210,15 @@ Minecraft 1.20.1 (Forge) 向けの敵強化MODです。**L2Hostility** をベー
   - 右クリックでスクロール対応の専用GUIを開き、目標レベルと特性セットを保存できます。
   - 敵モブに対して右クリックすると、指定したレベル・特性に上書きした状態でリスポーン（他MODのスポーン補正含む再計算）させます。
 
-### 7. ライセンス・帰属表記
+### 7. カスタマイズ・拡張 API（KubeJS / データパック / アドオンMod）
+- **KubeJS (`RoHostilityEvents`)**、**データパック (`data/<ns>/rohostility/traits/*.json`)**、および **アドオンMod（`RegisterTraitsEvent` / `ModifyTraitsEvent` — Mixin不要）** を通じて、新特性の追加、既存特性の処理変更・置き換え、コスト等のパラメーター調整、特性の削除を行えます。
+- 詳しい仕様とサンプルコードは [API.md](API.md) をご覧ください。
+
+### 8. ライセンス・帰属表記
 本プロジェクトは **GNU Lesser General Public License v2.1 (LGPL-2.1)** の下で公開されています。詳細は `LICENSE` ファイルをご確認ください。
 - **テクスチャ流用表記**: 状態異常「呪詛 (`curse.png`)」のアイコンテクスチャは、**L2Complements**（Minecraft-LightLand 著 / LGPL-2.1）の呪い (`curse.png`) テクスチャを流用しています。
 
-### 8. 導入手順・コンフィグ
+### 9. 導入手順・コンフィグ
 1. Minecraft 1.20.1 と対応する Forge（`47.4.0+`）をインストールします。
 2. **L2Library**（および任意で Curios API / Jade / Neat）を `mods` フォルダに入れます。
 3. 本MODの JAR ファイル（`rohostility-<version>.jar`）を `mods` フォルダに配置します。

@@ -1,8 +1,9 @@
 package com.reinterpretation.hostility.compat.jade;
 
 import com.reinterpretation.hostility.ReinterpretationOfHostility;
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
-import com.reinterpretation.hostility.trait.TraitType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -47,14 +48,20 @@ public class RoHostilityJadePlugin implements IWailaPlugin {
             if (!cap.getTraitIds().isEmpty()) {
                 MutableComponent traitsLine = Component.empty();
                 boolean first = true;
-                for (TraitType type : cap.getTraits()) {
+                for (String id : cap.getTraitIds()) {
+                    TraitDefinition def = TraitRegistry.get(id);
+                    if (def == null) {
+                        continue;
+                    }
                     if (!first) {
                         traitsLine.append(Component.literal(", ").withStyle(ChatFormatting.GRAY));
                     }
-                    traitsLine.append(type.getDisplayName());
+                    traitsLine.append(def.getDisplayName());
                     first = false;
                 }
-                tooltip.add(traitsLine);
+                if (!first) {
+                    tooltip.add(traitsLine);
+                }
             }
         }
 

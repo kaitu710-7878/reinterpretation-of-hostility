@@ -121,10 +121,22 @@ public class MobTraitCapability extends GeneralCapabilityTemplate<LivingEntity, 
         return traitIds.contains(type.getId());
     }
 
+    public boolean hasTrait(String id) {
+        return traitIds.contains(id);
+    }
+
     public void addTrait(TraitType type) {
-        if (!traitIds.contains(type.getId())) {
-            traitIds.add(type.getId());
+        addTraitId(type.getId());
+    }
+
+    public void addTraitId(String id) {
+        if (id != null && !id.isEmpty() && !traitIds.contains(id)) {
+            traitIds.add(id);
         }
+    }
+
+    public boolean removeTraitId(String id) {
+        return traitIds.remove(id);
     }
 
     public Set<TraitType> getTraits() {

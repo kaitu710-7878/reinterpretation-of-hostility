@@ -1,9 +1,10 @@
 package com.reinterpretation.hostility.client;
 
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.item.DebugMobEditorItem;
 import com.reinterpretation.hostility.network.NetworkHandler;
 import com.reinterpretation.hostility.network.SaveDebugEditorC2SPacket;
-import com.reinterpretation.hostility.trait.TraitType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,7 +40,7 @@ public class DebugMobEditorScreen extends Screen {
     private int scrollOffset = 0;
     private int maxScroll = 0;
 
-    private record TraitButtonEntry(TraitType type, Button button, int baseY) {
+    private record TraitButtonEntry(TraitDefinition def, Button button, int baseY) {
     }
 
     public DebugMobEditorScreen(InteractionHand hand, ItemStack stack) {
@@ -72,8 +73,7 @@ public class DebugMobEditorScreen extends Screen {
         this.levelBox.setValue(prevLevelText);
         this.addRenderableWidget(this.levelBox);
 
-        List<TraitType> sorted = new ArrayList<>(Arrays.asList(TraitType.values()));
-        sorted.sort(Comparator.comparingInt(TraitType::getCost).thenComparing(TraitType::getId));
+        List<TraitDefinition> sorted = TraitRegistry.getSortedEnabledTraits();
 
         int cols = panelW >= 320 ? 3 : 2;
         int innerW = panelW - 28; // 12px left margin + 16px right margin (scrollbar space)
@@ -83,26 +83,26 @@ public class DebugMobEditorScreen extends Screen {
         int startX = left + 12;
 
         for (int i = 0; i < sorted.size(); i++) {
-            TraitType type = sorted.get(i);
+            TraitDefinition def = sorted.get(i);
             int col = i % cols;
             int row = i / cols;
             int bx = startX + col * (btnW + gap);
             int baseY = listTop + row * ROW_HEIGHT;
 
             Button toggle = Button.builder(
-                            formatTraitButton(type),
+                            formatTraitButton(def),
                             btn -> {
-                                if (selectedTraits.contains(type.getId())) {
-                                    selectedTraits.remove(type.getId());
+                                if (selectedTraits.contains(def.getId())) {
+                                    selectedTraits.remove(def.getId());
                                 } else {
-                                    selectedTraits.add(type.getId());
+                                    selectedTraits.add(def.getId());
                                 }
-                                btn.setMessage(formatTraitButton(type));
+                                btn.setMessage(formatTraitButton(def));
                             }
                     )
                     .bounds(bx, baseY, btnW, btnH)
                     .build();
-            this.traitButtons.add(new TraitButtonEntry(type, toggle, baseY));
+            this.traitButtons.add(new TraitButtonEntry(def, toggle, baseY));
             this.addWidget(toggle);
         }
 
@@ -122,7 +122,7 @@ public class DebugMobEditorScreen extends Screen {
                                 btn -> {
                                     selectedTraits.clear();
                                     for (TraitButtonEntry entry : traitButtons) {
-                                        entry.button().setMessage(formatTraitButton(entry.type()));
+                                        entry.button().setMessage(formatTraitButton(entry.def()));
                                     }
                                 }
                         )
@@ -196,11 +196,11 @@ public class DebugMobEditorScreen extends Screen {
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private Component formatTraitButton(TraitType type) {
-        boolean on = selectedTraits.contains(type.getId());
+    private Component formatTraitButton(TraitDefinition def) {
+        boolean on = selectedTraits.contains(def.getId());
         return Component.literal(on ? "[✓] " : "[ ] ")
                 .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY)
-                .append(Component.translatable(type.getTranslationKey()));
+                .append(def.getDisplayName());
     }
 
     @Override

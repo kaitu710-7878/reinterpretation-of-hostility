@@ -1,5 +1,23 @@
 # Changelog / 変更履歴
 
+## [0.2.14-beta] - 2026-12-11
+
+### 日本語
+- **拡張・カスタマイズ API の実装（KubeJS / データパック / アドオンMod）**:
+  - 特性管理を動的な `TraitRegistry` / `TraitDefinition` アーキテクチャへ刷新し、全36種の組み込み特性を `TraitBehavior` として統一。
+  - **KubeJS 連携 (`KubeJS 1.20.1` 準拠)**: `RoHostilityKubeJSPlugin`・`RoHostilityEvents.registerTraits`・`RoHostilityEvents.modifyTraits`・`HostilityAPI` バインディングを実装。新特性の登録、既存特性の処理置き換え・フック追加、パラメーター調整、削除、`/reload` に対応。
+  - **データパック API**: `data/<namespace>/rohostility/traits/<id>.json` による新特性定義、パラメーター調整、削除、およびデータ駆動型アクション (`attributes`, `on_tick`, `on_hit`, `on_hurt`, `on_death`) の追加・置き換えとクライアント同期 (`SyncTraitDefinitionsS2CPacket`) を実装。
+  - **アドオンMod用 Java API (Mixin不要)**: Mod Event Bus イベント (`RegisterTraitsEvent`, `ModifyTraitsEvent`)、Fluent Builder (`TraitBuilder`)、各種コンテキスト (`TraitContext` 等)、およびファサード (`HostilityAPI`) を公開。
+  - `API.md` を日英バイリンガルで新規作成。
+
+### English
+- **Extension & Customization APIs (KubeJS / Datapack / Addon Mod)**:
+  - Refactored trait management into a dynamic `TraitRegistry` / `TraitDefinition` architecture with all 36 built-in traits implemented as `TraitBehavior`s.
+  - **KubeJS Integration (`KubeJS 1.20.1`)**: Added `RoHostilityKubeJSPlugin`, `RoHostilityEvents.registerTraits`, `RoHostilityEvents.modifyTraits`, and `HostilityAPI` binding supporting custom trait registration, behavior replacement/hooks, parameter overrides, trait removal, and `/reload`.
+  - **Datapack API**: Added `TraitDatapackManager` (`data/<namespace>/rohostility/traits/<id>.json`) supporting parameter overrides, removal, behavior replacement, data-driven actions (`attributes`, `on_tick`, `on_hit`, `on_hurt`, `on_death`), and server-to-client synchronization (`SyncTraitDefinitionsS2CPacket`).
+  - **Addon Mod Java API (Mixin-free)**: Added `RegisterTraitsEvent`, `ModifyTraitsEvent`, `TraitBuilder`, `TraitBehavior`, hook contexts, and `HostilityAPI`.
+  - Added bilingual `API.md` documentation.
+
 ## [0.2.13-beta] - 2026-11-17
 
 ### 日本語

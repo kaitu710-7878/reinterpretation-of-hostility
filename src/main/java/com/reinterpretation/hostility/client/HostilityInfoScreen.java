@@ -1,10 +1,11 @@
 package com.reinterpretation.hostility.client;
 
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.PlayerDifficultyCapability;
 import com.reinterpretation.hostility.config.ModConfig;
 import com.reinterpretation.hostility.network.NetworkHandler;
 import com.reinterpretation.hostility.network.UnlockHostilityC2SPacket;
-import com.reinterpretation.hostility.trait.TraitType;
 import dev.xkmc.l2tabs.tabs.contents.BaseTextScreen;
 import dev.xkmc.l2tabs.tabs.core.TabManager;
 import dev.xkmc.l2tabs.tabs.core.TabToken;
@@ -34,7 +35,7 @@ public class HostilityInfoScreen extends BaseTextScreen {
     private int scrollOffset = 0;
     private int maxScroll = 0;
 
-    private record DisplayLine(FormattedCharSequence text, int color, @Nullable TraitType trait) {
+    private record DisplayLine(FormattedCharSequence text, int color, @Nullable TraitDefinition trait) {
     }
 
     public HostilityInfoScreen(TabToken<TabHostility> tabToken) {
@@ -121,7 +122,7 @@ public class HostilityInfoScreen extends BaseTextScreen {
             this.maxScroll = Math.max(0, lines.size() - maxVisible);
             this.scrollOffset = Mth.clamp(this.scrollOffset, 0, this.maxScroll);
 
-            TraitType hoveredTrait = null;
+            TraitDefinition hoveredTrait = null;
             int rowY = y;
             for (int i = scrollOffset; i < Math.min(lines.size(), scrollOffset + maxVisible); i++) {
                 DisplayLine entry = lines.get(i);
@@ -185,25 +186,19 @@ public class HostilityInfoScreen extends BaseTextScreen {
                 "screen.rohostility.info.traits_header"
         ), maxW, 0x404040, null);
 
-        List<TraitType> sortedTraits = new ArrayList<>();
-        for (TraitType type : TraitType.values()) {
-            if (type.isEnabled()) {
-                sortedTraits.add(type);
-            }
-        }
-        sortedTraits.sort(Comparator.comparingInt(TraitType::getCost).thenComparing(TraitType::getId));
+        List<TraitDefinition> sortedTraits = TraitRegistry.getSortedEnabledTraits();
 
-        for (TraitType type : sortedTraits) {
-            Component traitComp = Component.literal("[" + type.getCost() + "] ")
+        for (TraitDefinition def : sortedTraits) {
+            Component traitComp = Component.literal("[" + def.getCost() + "] ")
                     .withStyle(ChatFormatting.DARK_GRAY)
-                    .append(type.getDisplayName());
-            addWrapped(lines, traitComp, maxW, 0xFFFFFF, type);
+                    .append(def.getDisplayName());
+            addWrapped(lines, traitComp, maxW, 0xFFFFFF, def);
         }
 
         return lines;
     }
 
-    private void addWrapped(List<DisplayLine> out, Component comp, int maxW, int color, @Nullable TraitType trait) {
+    private void addWrapped(List<DisplayLine> out, Component comp, int maxW, int color, @Nullable TraitDefinition trait) {
         for (FormattedCharSequence seq : this.font.split(comp, maxW)) {
             out.add(new DisplayLine(seq, color, trait));
         }

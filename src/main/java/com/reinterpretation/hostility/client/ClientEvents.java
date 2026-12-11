@@ -3,11 +3,12 @@ package com.reinterpretation.hostility.client;
 import com.google.common.collect.Multimap;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.reinterpretation.hostility.ReinterpretationOfHostility;
+import com.reinterpretation.hostility.api.trait.TraitDefinition;
+import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.EntityDebuffCapability;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
 import com.reinterpretation.hostility.compat.CuriosCompat;
 import com.reinterpretation.hostility.config.ModConfig;
-import com.reinterpretation.hostility.trait.TraitType;
 import com.reinterpretation.hostility.trait.UnrealityEnchantHelper;
 import dev.xkmc.l2tabs.tabs.core.TabRegistry;
 import dev.xkmc.l2tabs.tabs.core.TabToken;
@@ -158,7 +159,9 @@ public final class ClientEvents {
             MultiBufferSource buffer = event.getMultiBufferSource();
             int packedLight = event.getPackedLight();
 
-            if (cap.hasTrait(TraitType.ILLUSION) && !entity.isInvisible()
+            TraitDefinition illusionDef = TraitRegistry.get("illusion");
+            if (cap.hasTrait("illusion") && illusionDef != null && illusionDef.isEnabled()
+                    && !entity.isInvisible()
                     && mc.player != null && entity.distanceToSqr(mc.player) <= 2304.0) {
                 float partialTick = event.getPartialTick();
                 // Vanilla Illusioner-style independent offsets per decoy, shifting every 60 ticks
@@ -219,16 +222,22 @@ public final class ClientEvents {
             if (!cap.getTraitIds().isEmpty()) {
                 MutableComponent traitsComp = Component.empty();
                 boolean first = true;
-                for (TraitType type : cap.getTraits()) {
+                for (String id : cap.getTraitIds()) {
+                    TraitDefinition def = TraitRegistry.get(id);
+                    if (def == null) {
+                        continue;
+                    }
                     if (!first) {
                         traitsComp.append(Component.literal(" ").withStyle(ChatFormatting.WHITE));
                     }
-                    traitsComp.append(type.getDisplayName());
+                    traitsComp.append(def.getDisplayName());
                     first = false;
                 }
-                float trWidth = -font.width(traitsComp) / 2.0f;
-                font.drawInBatch(traitsComp, trWidth, -11, 0xFFFFFF, false, matrix, buffer,
-                        displayMode, 0x40000000, packedLight);
+                if (!first) {
+                    float trWidth = -font.width(traitsComp) / 2.0f;
+                    font.drawInBatch(traitsComp, trWidth, -11, 0xFFFFFF, false, matrix, buffer,
+                            displayMode, 0x40000000, packedLight);
+                }
             }
 
             poseStack.popPose();
