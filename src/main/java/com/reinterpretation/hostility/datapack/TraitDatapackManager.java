@@ -179,6 +179,7 @@ public class TraitDatapackManager extends SimpleJsonResourceReloadListener {
         String rawTarget = hasNonNull(json, "target")
                 ? GsonHelper.getAsString(json, "target")
                 : fileId.toString();
+        boolean hasExplicitTarget = hasNonNull(json, "target");
         String id = TraitRegistry.normalizeId(rawTarget);
         if (id.isEmpty()) {
             throw new JsonParseException("Trait target ID cannot be empty");
@@ -251,6 +252,8 @@ public class TraitDatapackManager extends SimpleJsonResourceReloadListener {
         if (existing == null) {
             if (isRemove) {
                 ReinterpretationOfHostility.LOGGER.warn("Trait datapack {}: cannot remove unknown target trait '{}'", fileId, rawTarget);
+            } else if (hasExplicitTarget) {
+                ReinterpretationOfHostility.LOGGER.warn("Trait datapack {}: cannot modify unknown target trait '{}'", fileId, rawTarget);
             } else {
                 TraitRegistry.register(builder.buildDefinition(TraitDefinition.LayerSource.DATAPACK));
             }

@@ -1,5 +1,17 @@
 # Changelog / 変更履歴
 
+## [0.2.20-beta] - 2026-12-12
+
+### 日本語
+- **データパック API・`TraitDeathContext` の不具合修正および利便性向上**:
+  - **データパックの不明な `"target"` 指定時の誤登録防止**: `"target"` を明示的に指定したデータパック JSON で対象の特性 ID が存在しない場合、新規特性として誤登録されるのを防ぎ、警告ログを出してスキップするよう修正。
+  - **`TraitDeathContext.isBypassesInvulnerability()` の追加**: `onDeath` フック（Java / KubeJS `ctx.bypassesInvulnerability`）から `/kill` や奈落などの無敵貫通ダメージを直接判定できるようメソッドを追加。
+
+### English
+- **Datapack API & `TraitDeathContext` Fixes**:
+  - **Prevented Accidental Registration for Unknown Datapack `"target"`**: Datapack JSON files with an explicit `"target"` whose trait ID does not exist now log a warning and skip instead of accidentally registering a new untranslated trait.
+  - **Added `TraitDeathContext.isBypassesInvulnerability()`**: Added `isBypassesInvulnerability()` (accessible in KubeJS as `ctx.bypassesInvulnerability`) to `onDeath` hooks for safe invulnerability-bypass checks (`/kill`, void, etc.).
+
 ## [0.2.19-beta] - 2026-12-12
 
 ### 日本語

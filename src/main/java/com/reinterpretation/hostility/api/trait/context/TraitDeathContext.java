@@ -2,6 +2,7 @@ package com.reinterpretation.hostility.api.trait.context;
 
 import com.reinterpretation.hostility.api.trait.TraitRegistry;
 import com.reinterpretation.hostility.capability.MobTraitCapability;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,6 +43,10 @@ public class TraitDeathContext {
 
     public DamageSource getSource() {
         return source;
+    }
+
+    public boolean isBypassesInvulnerability() {
+        return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
     }
 
     public long getGameTime() {

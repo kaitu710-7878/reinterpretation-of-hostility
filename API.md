@@ -129,6 +129,7 @@ Every method on `TraitBuilder` (Java) and `TraitBuilderJS` (KubeJS) returns the 
 - `getEntity()` / `ctx.entity`: `LivingEntity` — The dying mob.
 - `getLevel()` / `ctx.level`, `getCapability()` / `ctx.capability`
 - `getSource()` / `ctx.source`: `DamageSource`
+- `isBypassesInvulnerability()` / `ctx.bypassesInvulnerability`: `boolean` — True for `/kill`, void, etc.
 - `getGameTime()` / `ctx.gameTime`, `getRandom()` / `ctx.random`
 - `hasTrait(traitId)`: `boolean`
 - `isCanceled()` / `ctx.canceled`, `cancel()` — Prevents death (e.g., for revival).
@@ -227,11 +228,11 @@ RoHostilityEvents.modifyTraits(event => {
         .description('Revives once at 50% HP and ignites nearby attackers.')
         .onDeath(ctx => {
             let nbt = ctx.entity.persistentData
-            if (!nbt.getBoolean('kubejs_phoenix_used') && !ctx.source.is('minecraft:bypasses_invulnerability')) {
+            if (!nbt.getBoolean('kubejs_phoenix_used') && !ctx.bypassesInvulnerability) {
                 nbt.putBoolean('kubejs_phoenix_used', true)
                 ctx.cancel()
                 ctx.healPercent(0.5)
-                if (ctx.source.entity && ctx.source.entity.living) {
+                if (ctx.source.entity) {
                     ctx.source.entity.setSecondsOnFire(6)
                 }
             }
@@ -695,6 +696,7 @@ Reinterpretation of Hostility (`rohostility`) は、Mixin を一切使用せず�
 - `getEntity()` / `ctx.entity`: `LivingEntity` — 死亡しかけているモブ。
 - `getLevel()` / `ctx.level`, `getCapability()` / `ctx.capability`
 - `getSource()` / `ctx.source`: `DamageSource` — 致死ダメージのソース。
+- `isBypassesInvulnerability()` / `ctx.bypassesInvulnerability`: `boolean` — `/kill` や奈落など無敵貫通なら `true`。
 - `getGameTime()` / `ctx.gameTime`, `getRandom()` / `ctx.random`
 - `hasTrait(traitId)`: `boolean`
 - `isCanceled()` / `ctx.canceled`, `cancel()` — 死亡をキャンセルします（蘇生処理に必須）。
@@ -793,11 +795,11 @@ RoHostilityEvents.modifyTraits(event => {
         .description('1度だけHP50%で蘇生し、倒した相手を6秒間炎上させる。')
         .onDeath(ctx => {
             let nbt = ctx.entity.persistentData
-            if (!nbt.getBoolean('kubejs_phoenix_used') && !ctx.source.is('minecraft:bypasses_invulnerability')) {
+            if (!nbt.getBoolean('kubejs_phoenix_used') && !ctx.bypassesInvulnerability) {
                 nbt.putBoolean('kubejs_phoenix_used', true)
                 ctx.cancel()
                 ctx.healPercent(0.5)
-                if (ctx.source.entity && ctx.source.entity.living) {
+                if (ctx.source.entity) {
                     ctx.source.entity.setSecondsOnFire(6)
                 }
             }
