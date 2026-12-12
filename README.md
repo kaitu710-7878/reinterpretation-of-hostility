@@ -7,7 +7,7 @@
 <a id="english"></a>
 ## English
 
-A Minecraft 1.20.1 (Forge) enemy-scaling mod reinterpreting **L2Hostility**. It removes L2Complements dependencies, salvation items, and overly punishing mechanics, depending **only on L2Library (and its bundled L2DamageTracker / L2Tabs)**.
+A Minecraft 1.20.1 (Forge) enemy-scaling mod reinterpreting **L2Hostility**. It removes L2Complements dependencies, salvation items, and overly punishing mechanics, depending **only on L2Library (and its bundled L2DamageTracker / L2Tabs)**, while providing full customization APIs for **KubeJS**, **Datapacks**, and **Addon Mods (no Mixins required)**.
 
 ### 1. Dependencies & Optional Compatibility
 - **Required**: **Minecraft 1.20.1**, **Forge (47.4.0+)**, **L2Library (2.4.0+)**
@@ -15,6 +15,7 @@ A Minecraft 1.20.1 (Forge) enemy-scaling mod reinterpreting **L2Hostility**. It 
   - **Curios API**: Included in **Apocalypse** and **Seal** target slots when installed.
   - **Jade**: Displays mob level and traits in the Jade HUD.
   - **Neat** (https://www.curseforge.com/minecraft/mc-mods/neat): Automatically offsets overhead level/trait rendering to avoid overlapping Neat health bars.
+  - **KubeJS (`2001.6+`)**: Enables `RoHostilityEvents` and `HostilityAPI` script bindings for adding/modifying/removing traits and manipulating hostility state.
 
 ### 2. Irreversible Unlock
 - The hostility system starts dormant (mobs spawn at Lv.0 without traits).
@@ -99,8 +100,12 @@ A Minecraft 1.20.1 (Forge) enemy-scaling mod reinterpreting **L2Hostility**. It 
 - **Debug Mob Editor (`rohostility:debug_mob_editor`)**: Right-click to open a scrollable GUI to configure target level and traits; right-click any hostile mob to respawn it with those overridden settings.
 
 ### 7. Customization & Extension API (KubeJS / Datapack / Addon Mods)
-- Supports adding new traits, replacing or hooking existing trait behaviors, adjusting parameters (cost/weight/color/name/description), and removing traits via **KubeJS (`RoHostilityEvents`)**, **Datapacks (`data/<ns>/rohostility/traits/*.json`)**, or **Addon Mods (`RegisterTraitsEvent` / `ModifyTraitsEvent` — no Mixins required)**.
-- See [API.md](API.md) for full documentation and examples.
+Reinterpretation of Hostility provides three non-invasive APIs to **add new traits**, **modify or replace existing trait behaviors**, **adjust parameters (cost, weight, color, name, description)**, **remove traits**, and **control mob levels/player danger at runtime**:
+- **KubeJS API (`RoHostilityEvents`)**: Register traits in `startup_scripts` and hot-reload modifications/removals/custom traits via `server_scripts` (`/reload`).
+- **Datapack API (`data/<namespace>/rohostility/traits/*.json`)**: Data-driven trait definitions, overrides, and removals with `/reload` and automatic client sync.
+- **Addon Mod Java API (`RegisterTraitsEvent`, `ModifyTraitsEvent`, `HostilityAPI`)**: Fluent builder (`TraitBuilder`), `TraitBehavior` hooks, and runtime APIs with **no Mixins required**.
+- **Override Precedence**: `Built-in / Config` → `Addon Mod` → `KubeJS (startup_scripts)` → `Datapack` → `KubeJS (server_scripts)`.
+- See **[API.md](API.md)** for complete per-method documentation, JSON schemas, and multi-pattern examples.
 
 ### 8. License & Attribution
 This project is licensed under the **GNU Lesser General Public License v2.1 (LGPL-2.1)**. See `LICENSE` for details.
@@ -117,7 +122,7 @@ This project is licensed under the **GNU Lesser General Public License v2.1 (LGP
 <a id="日本語"></a>
 ## 日本語
 
-Minecraft 1.20.1 (Forge) 向けの敵強化MODです。**L2Hostility** をベースに、「理不尽さ」や他MOD依存（L2Complements）・救済アイテムを排し、**L2Library（および内蔵の L2DamageTracker / L2Tabs）のみに依存**する再解釈版として設計されています。
+Minecraft 1.20.1 (Forge) 向けの敵強化MODです。**L2Hostility** をベースに、「理不尽さ」や他MOD依存（L2Complements）・救済アイテムを排し、**L2Library（および内蔵の L2DamageTracker / L2Tabs）のみに依存**する再解釈版として設計されています。さらに、**KubeJS**・**データパック**・**アドオンMod（Mixin不要）** 向けの拡張 API を備えています。
 
 ### 1. 依存関係・任意互換
 - **必須**: **Minecraft 1.20.1**, **Forge (47.4.0+)**, **L2Library (2.4.0+)**
@@ -125,6 +130,7 @@ Minecraft 1.20.1 (Forge) 向けの敵強化MODです。**L2Hostility** をベー
   - **Curios API**: 導入時、「黙示録」「封印」の対象スロットに Curios が含まれます。
   - **Jade**: モブのレベルと特性を Jade のオーバーレイに表示します。
   - **Neat** (https://www.curseforge.com/minecraft/mc-mods/neat): 頭上のレベル・特性表示が Neat の体力バーと重ならないよう表示位置を自動オフセットします。
+  - **KubeJS (`2001.6+`)**: `RoHostilityEvents` および `HostilityAPI` によりスクリプトから特性の追加・変更・削除や危険度操作を行えます。
 
 ### 2. 段階的アンロック（不可逆）
 - 初期状態では難易度・レベルシステムは停止しており、敵モブはレベル0・特性なしでスポーンします。
@@ -211,8 +217,12 @@ Minecraft 1.20.1 (Forge) 向けの敵強化MODです。**L2Hostility** をベー
   - 敵モブに対して右クリックすると、指定したレベル・特性に上書きした状態でリスポーン（他MODのスポーン補正含む再計算）させます。
 
 ### 7. カスタマイズ・拡張 API（KubeJS / データパック / アドオンMod）
-- **KubeJS (`RoHostilityEvents`)**、**データパック (`data/<ns>/rohostility/traits/*.json`)**、および **アドオンMod（`RegisterTraitsEvent` / `ModifyTraitsEvent` — Mixin不要）** を通じて、新特性の追加、既存特性の処理変更・置き換え、コスト等のパラメーター調整、特性の削除を行えます。
-- 詳しい仕様とサンプルコードは [API.md](API.md) をご覧ください。
+Reinterpretation of Hostility は、**新特性の追加**、**既存特性の処理変更・置き換え**、**パラメーター調整（コスト・重み・色・表示名・説明文）**、**特性の削除**、および **モブのレベル・プレイヤー危険度のランタイム操作** を行える 3 種類の拡張 API を提供しています：
+- **KubeJS API (`RoHostilityEvents`)**: `startup_scripts` での新特性登録や、`server_scripts` での `/reload` 対応の変更・削除・特性追加が可能です。
+- **データパック API (`data/<namespace>/rohostility/traits/*.json`)**: JSON ベースでの特性定義・上書き・削除に対応し、`/reload` とクライアント同期が自動で行われます。
+- **アドオン Mod 用 Java API (`RegisterTraitsEvent`, `ModifyTraitsEvent`, `HostilityAPI`)**: Mixin を一切使わずに `TraitBuilder` や `TraitBehavior` で特性を実装・改変できます。
+- **上書き優先順位**: `Built-in / Config` → `アドオンMod` → `KubeJS (startup_scripts)` → `データパック` → `KubeJS (server_scripts)`
+- 各メソッドの詳細仕様、JSON スキーマ、具体例は **[API.md](API.md)** をご覧ください。
 
 ### 8. ライセンス・帰属表記
 本プロジェクトは **GNU Lesser General Public License v2.1 (LGPL-2.1)** の下で公開されています。詳細は `LICENSE` ファイルをご確認ください。
