@@ -1,5 +1,15 @@
 # Changelog / 変更履歴
 
+## [0.2.19-beta] - 2026-12-12
+
+### 日本語
+- **フック実行中の特性追加・削除における安全性強化**:
+  - `HostilityEventHandler` および `HostilityScaler` で特性リストを走査する際、スナップショット (`List.copyOf`) を用いるよう修正し、`onTick` や `onDeath` 等の特性フック内から `HostilityAPI.addTrait` / `removeTrait` を呼んでも `ConcurrentModificationException` が発生しないよう対策。
+
+### English
+- **Concurrent Modification Safety in Trait Hook Loops**:
+  - Updated trait iteration loops in `HostilityEventHandler` and `HostilityScaler` to iterate over immutable snapshots (`List.copyOf`), preventing `ConcurrentModificationException` if a trait hook (`onTick`, `onDeath`, etc.) calls `HostilityAPI.addTrait` or `removeTrait` during execution.
+
 ## [0.2.18-beta] - 2026-12-11
 
 ### 日本語

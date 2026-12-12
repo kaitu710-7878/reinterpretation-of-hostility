@@ -104,7 +104,7 @@ public final class HostilityScaler {
 
     public static void applyTraitSpawnAttributes(LivingEntity entity, MobTraitCapability cap) {
         TraitContext ctx = new TraitContext(entity, cap.level, cap, entity.level().getGameTime());
-        for (String id : cap.getTraitIds()) {
+        for (String id : List.copyOf(cap.getTraitIds())) {
             TraitDefinition def = TraitRegistry.get(id);
             if (def == null || !def.isEnabled()) {
                 continue;

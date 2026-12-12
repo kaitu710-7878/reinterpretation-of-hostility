@@ -57,6 +57,7 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -185,7 +186,7 @@ public final class HostilityEventHandler {
         if (cap != null) {
             if (entity.isAlive() && !cap.getTraitIds().isEmpty()) {
                 TraitContext ctx = new TraitContext(entity, cap.level, cap, gameTime);
-                for (String id : cap.getTraitIds()) {
+                for (String id : List.copyOf(cap.getTraitIds())) {
                     TraitDefinition def = TraitRegistry.get(id);
                     if (def == null || !def.isEnabled()) {
                         continue;
@@ -264,7 +265,7 @@ public final class HostilityEventHandler {
             return;
         }
         TraitEffectContext ctx = new TraitEffectContext(entity, cap.level, cap, inst);
-        for (String id : cap.getTraitIds()) {
+        for (String id : List.copyOf(cap.getTraitIds())) {
             TraitDefinition def = TraitRegistry.get(id);
             if (def == null || !def.isEnabled()) {
                 continue;
@@ -312,7 +313,7 @@ public final class HostilityEventHandler {
                 event.getAmount(),
                 gameTime
         );
-        for (String id : cap.getTraitIds()) {
+        for (String id : List.copyOf(cap.getTraitIds())) {
             TraitDefinition def = TraitRegistry.get(id);
             if (def == null || !def.isEnabled()) {
                 continue;
@@ -376,7 +377,7 @@ public final class HostilityEventHandler {
                         event.getAmount(),
                         gameTime
                 );
-                for (String id : targetCap.getTraitIds()) {
+                for (String id : List.copyOf(targetCap.getTraitIds())) {
                     TraitDefinition def = TraitRegistry.get(id);
                     if (def == null || !def.isEnabled()) {
                         continue;
@@ -516,7 +517,7 @@ public final class HostilityEventHandler {
         MobTraitCapability cap = MobTraitCapability.getOrNull(entity);
         if (cap != null && !cap.getTraitIds().isEmpty()) {
             TraitDeathContext ctx = new TraitDeathContext(entity, cap.level, cap, event.getSource());
-            for (String id : cap.getTraitIds()) {
+            for (String id : List.copyOf(cap.getTraitIds())) {
                 TraitDefinition def = TraitRegistry.get(id);
                 if (def == null || !def.isEnabled()) {
                     continue;
